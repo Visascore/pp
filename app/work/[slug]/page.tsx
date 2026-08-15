@@ -1,26 +1,23 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
 import SectionRenderer from "@/components/desktop/SectionRenderer";
-import type { CaseStudy } from "@/lib/types";
+import { caseStudies } from "@/lib/data";
 
-export const revalidate = 0;
+function getCaseStudy(slug: string) {
+  const cs = caseStudies.find((c) => c.slug === slug && c.published);
+  if (!cs) return null;
+  return {
+    ...cs,
+    sections: [...(cs.sections ?? [])].sort(
+      (a, b) => a.order_index - b.order_index
+    ),
+  };
+}
 
-async function getCaseStudy(slug: string) {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("case_studies")
-    .select("*, sections(*)")
-    .eq("slug", slug)
-    .eq("published", true)
-    .single();
-
-  if (!data) return null;
-  const cs = data as CaseStudy;
-  cs.sections = (cs.sections ?? []).sort(
-    (a, b) => a.order_index - b.order_index
-  );
-  return cs;
+export function generateStaticParams() {
+  return caseStudies
+    .filter((cs) => cs.published)
+    .map((cs) => ({ slug: cs.slug }));
 }
 
 export async function generateMetadata({
@@ -29,7 +26,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const cs = await getCaseStudy(slug);
+  const cs = getCaseStudy(slug);
   if (!cs) return {};
   return {
     title: `${cs.title} — Portfolio OS`,
@@ -48,7 +45,7 @@ export default async function CaseStudyPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const cs = await getCaseStudy(slug);
+  const cs = getCaseStudy(slug);
   if (!cs) notFound();
 
   return (

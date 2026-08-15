@@ -25,12 +25,6 @@ export default function MenuBar({ ownerName }: { ownerName: string }) {
         <span className="hidden sm:inline">File</span>
         <span className="hidden sm:inline">Edit</span>
         <span className="hidden sm:inline">View</span>
-        <a
-          href="/admin"
-          className="hidden underline decoration-dotted underline-offset-2 hover:text-highlight sm:inline"
-        >
-          Admin
-        </a>
       </div>
       <div className="truncate px-2">{ownerName}</div>
       <div>{time}</div>

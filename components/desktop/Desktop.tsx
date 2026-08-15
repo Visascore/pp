@@ -133,13 +133,9 @@ export default function Desktop({ caseStudies }: { caseStudies: CaseStudy[] }) {
                       ships it.
                     </p>
                     <p className="mt-3">
-                      This portfolio is itself a small product: a
-                      self-service desktop where every window on screen is
-                      editable from{" "}
-                      <a href="/admin" className="underline">
-                        /admin
-                      </a>{" "}
-                      without touching code.
+                      This portfolio is itself a small product: a desktop
+                      where every window is a case study, built to feel
+                      like booting up a computer from 1991.
                     </p>
                   </div>
                 </Window>

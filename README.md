@@ -1,49 +1,26 @@
 # Portfolio OS
 
 A product design portfolio built to look and feel like a booted-up computer
-from the early 90s — desktop icons, draggable windows, a boot sequence, a CRT
-frame. Everything on screen (case studies, images, sections) is editable from
-a password-protected `/admin` panel, so you never touch code to publish new
-work.
+from the early 90s — desktop icons, draggable windows, a boot sequence, a
+CRT frame. No database, no accounts, no setup — content lives in one file
+you edit directly and redeploy.
 
 - **Frontend:** Next.js 15 (App Router) + TypeScript + Tailwind CSS
-- **Backend:** Supabase (Postgres database, Auth, Storage for images)
+- **Content:** a single local data file (`lib/data.ts`) — no backend
 - **Hosting:** Vercel
 
 ---
 
-## 1. Create the Supabase project
-
-1. Go to [supabase.com](https://supabase.com) → New project. Pick any name/region.
-2. Once it's ready, open **SQL Editor → New query**, paste in the contents of
-   [`supabase/schema.sql`](./supabase/schema.sql), and run it. This creates:
-   - `case_studies` and `sections` tables
-   - Row Level Security policies (public can read published work, only
-     signed-in users can write)
-   - A public `media` storage bucket for images
-   - One seeded "Welcome.app" case study so the desktop isn't empty
-3. Go to **Authentication → Users → Add user** and create yourself an admin
-   account (email + password). This is the login you'll use at `/admin`.
-   You don't need public sign-ups — this app only ever checks "is someone
-   logged in," so one user is enough.
-4. Go to **Project Settings → API** and copy:
-   - `Project URL`
-   - `anon public` key
-
-## 2. Run it locally
+## Run it locally
 
 ```bash
-cp .env.example .env.local
-# paste your Project URL and anon key into .env.local
-
 npm install
 npm run dev
 ```
 
-Visit `http://localhost:3000` for the desktop, and
-`http://localhost:3000/admin` to log in and manage content.
+Visit `http://localhost:3000`.
 
-## 3. Push to GitHub
+## Push to GitHub
 
 ```bash
 git init
@@ -55,70 +32,87 @@ gh repo create portfolio-os --source=. --public --push
 # git push -u origin main
 ```
 
-## 4. Deploy to Vercel
+## Deploy to Vercel
 
 1. [vercel.com/new](https://vercel.com/new) → import the GitHub repo.
-2. Add the two environment variables (same values as `.env.local`):
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-3. Deploy. That's it — no build step config needed, Next.js is auto-detected.
-4. In Supabase → **Authentication → URL Configuration**, add your Vercel
-   domain to the Redirect URLs / Site URL so auth cookies behave correctly in
-   production.
+2. Deploy. No environment variables needed, no build config — Next.js is
+   auto-detected.
 
-Every time you push to `main`, Vercel redeploys automatically.
+Every push to `main` redeploys automatically.
 
 ---
 
-## How the content model works
+## How to add or edit case studies
 
-- **Case study** — a window on the desktop. Has a title, subtitle, role,
-  year, tags, an icon, a cover image, and a `published` toggle. Unpublished
-  case studies are drafts — only visible in `/admin`.
-- **Section** — a block inside a case study, added and reordered from the
-  edit screen. Five types:
-  - `text` — heading + body copy
-  - `image` — one image with a caption
-  - `gallery` — a grid of images with captions
-  - `quote` — a pull quote with attribution
-  - `stats` — a row of number/label pairs
-- Every case study also gets a clean, shareable page at `/work/<slug>` (good
-  for sending a direct link or posting on socials) in addition to its window
-  on the desktop.
+Everything lives in **`lib/data.ts`**. Open it, copy one of the objects in
+the `caseStudies` array, give it a unique `slug`, and fill in the fields.
 
-## Where to edit the fixed content
+```ts
+{
+  id: "my-project",           // unique, can match the slug
+  slug: "my-project",         // used in the URL: /work/my-project
+  title: "Project Name",
+  subtitle: "One-line description",
+  role: "Product Designer",
+  year: "2026",
+  tags: ["Fintech", "Mobile"],
+  icon: "folder",              // folder | info | mail | star | disk | doc
+  cover_image: "https://...",  // or null
+  published: true,             // false = hidden from the live site
+  order_index: 1,               // controls desktop icon order
+  created_at: "",
+  sections: [
+    {
+      id: "my-project-1",
+      case_study_id: "my-project",
+      type: "text",
+      order_index: 0,
+      created_at: "",
+      content: { heading: "The problem", body: "..." },
+    },
+  ],
+}
+```
 
-Two things aren't in the database on purpose, since they rarely change:
-"About Me" and "Contact" windows. Edit their copy directly in
-`components/desktop/Desktop.tsx`. The owner name shown in the top menu bar
-lives in the same file (`OWNER_NAME`).
+**Section types** — set `type` and shape `content` accordingly:
+
+| type      | content shape                                      |
+|-----------|-----------------------------------------------------|
+| `text`    | `{ heading?, body }`                                 |
+| `image`   | `{ url, caption? }`                                  |
+| `gallery` | `{ urls: [{ url, caption? }] }`                      |
+| `quote`   | `{ quote, attribution? }`                            |
+| `stats`   | `{ stats: [{ label, value }] }`                      |
+
+Images: host them anywhere (Imgur, Cloudinary, GitHub, your own CDN) and
+paste the URL into `url` / `cover_image`. Save the file, commit, push —
+Vercel redeploys with the new content in ~30 seconds.
+
+## Where the fixed content lives
+
+"About Me" and "Contact" aren't in the data file since they rarely change —
+edit their copy directly in `components/desktop/Desktop.tsx`. The name shown
+in the top menu bar is the `OWNER_NAME` constant in the same file.
 
 ## Project structure
 
 ```
 app/
-  page.tsx                  desktop (server component, fetches published work)
-  work/[slug]/page.tsx       shareable case study page (SEO/OG friendly)
-  admin/
-    login/page.tsx           sign in
-    page.tsx                 list case studies, add/delete
-    case-studies/[id]/page.tsx   edit details + sections
-    actions.ts                server actions (all writes go through here)
+  page.tsx                    desktop (reads lib/data.ts)
+  work/[slug]/page.tsx         shareable case study page (SEO/OG friendly)
 components/
-  desktop/                   window manager, boot screen, menu bar, icons
-  admin/                     section editors, image uploader
+  desktop/                     window manager, boot screen, menu bar, icons
 lib/
-  supabase/                  browser/server/middleware clients
-  types.ts                   shared TypeScript types
-supabase/
-  schema.sql                 run once in the Supabase SQL editor
+  data.ts                      ← all your content goes here
+  types.ts                     shared TypeScript types
 ```
 
 ## Notes
 
-- Images upload straight from the browser to Supabase Storage — no server
-  upload route needed.
-- `middleware.ts` protects everything under `/admin` and bounces signed-out
-  visitors to `/admin/login`.
-- The boot sequence plays once per browser session (stored in
-  `sessionStorage`), not on every page view.
+- The boot sequence plays once per browser session (`sessionStorage`), not
+  on every page view.
+- This version has no admin panel or login — content changes go through
+  `lib/data.ts` and a git push. If you'd rather manage content from a
+  browser instead of code, the earlier Supabase-backed version (with a
+  password-protected `/admin`, image uploads, and a real database) can be
+  brought back — just say the word.
