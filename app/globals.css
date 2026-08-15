@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  height: 100%;
+  background: #000;
+}
+
+* {
+  cursor: default;
+}
+
+::selection {
+  background: #000090;
+  color: #fff;
+}
+
+/* Retro scrollbars */
+.retro-scroll::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+.retro-scroll::-webkit-scrollbar-track {
+  background: repeating-linear-gradient(
+    45deg,
+    #fff,
+    #fff 2px,
+    #d9d9d9 2px,
+    #d9d9d9 4px
+  );
+  border-left: 1px solid #000;
+}
+.retro-scroll::-webkit-scrollbar-thumb {
+  background: #c6c6c6;
+  border: 1px solid #000;
+  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #6b6b6b;
+}
+
+/* CRT monitor frame */
+.crt-frame {
+  position: relative;
+  isolation: isolate;
+}
+
+.crt-frame::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.12) 0px,
+    rgba(0, 0, 0, 0.12) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: multiply;
+}
+
+.crt-frame::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 41;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 55%,
+    rgba(0, 0, 0, 0.35) 100%
+  );
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+.text-shadow-win {
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.9);
+}
